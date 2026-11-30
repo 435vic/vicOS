@@ -117,11 +117,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795407300,
-        "narHash": "sha256-VH/Ebi04/tDRpPZz7H8hcafgIFgF/sQsOF7U1UYbXic=",
+        "lastModified": 1796058606,
+        "narHash": "sha256-2TiaRXxgbSxh6Y6TkRHIh/m+eCKj6dXbHDZH5ys7lhQ=",
         "owner": "435vic",
         "repo": "stash",
-        "rev": "4e4d2c87945d8a6dcb4fa89c3d54acb857f8f08e",
+        "rev": "eb7fa8fb75cbc3370c20a729f4f962e0e6036f31",
         "type": "github"
       },
       "original": {
