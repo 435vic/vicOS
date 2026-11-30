@@ -88,7 +88,7 @@ hl.bind("SUPER + B", hl.dsp.exec_cmd("qs -c pond ipc call sidebar toggle"))
 hl.bind("CTRL + SHIFT + Escape", app("xdg-terminal-exec btop"))
 hl.bind("CTRL + ALT + DELETE", hl.dsp.exec_cmd("uwsm stop"))
 hl.bind("SUPER + ALT + L", hl.dsp.exec_cmd("loginctl lock-session"))
-hl.bind("Print", hl.dsp.exec_cmd("hyprshot -m region --silent"))
+hl.bind("Print", hl.dsp.exec_cmd("hyprshot -m output --silent"))
 hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("hyprshot -m region --silent"))
 
 -- Discord Phoenix (GPUI/Wayland) intercepts close requests when minimize-to-tray
