@@ -145,7 +145,7 @@ in
           pkgs.playerctl
           pkgs.hyprshot
           pkgs.wiremix
-          (pkgs.callPackage ../../packages/discord-sunbird/discord_sunbird.nix {})
+          (pkgs.callPackage ../../packages/discord-phoenix { })
         ];
 
       }

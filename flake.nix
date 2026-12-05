@@ -51,6 +51,7 @@
         }
         // nixpkgs.lib.optionalAttrs (system == "x86_64-linux") {
           helium = pkgs.callPackage ./packages/helium { enableWideVine = true; };
+          discord-phoenix = pkgs.callPackage ./packages/discord-phoenix { };
         }
       );
 
