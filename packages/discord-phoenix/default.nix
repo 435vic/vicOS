@@ -3,7 +3,6 @@
   stdenv,
   fetchurl,
   fetchFromGitHub,
-  brotli,
   nodejs_24,
   autoPatchelfHook,
   addDriverRunpath,
@@ -48,19 +47,21 @@
 }:
 
 let
+  sources = lib.importJSON ./sources.json;
+
   pname = "discord-phoenix";
-  version = "2.0.2";
+  version = sources.version;
 
   src = fetchurl {
     url = "https://development.dl2.discordapp.net/distro/phoenix/development/linux/x64/${version}/full.distro";
-    hash = "sha256-VonmR5vcy1RwMDSbNHXfmLN7mHTtdRttkn6mg4iP8IQ=";
+    hash = sources.hash;
   };
 
   patcherSrc = fetchFromGitHub {
     owner = "Vendicated";
     repo = "DiscordPhoenixPatcher";
-    rev = "f4ba800b0ab81b22495ac8a162972565d339a7c2";
-    hash = "sha256-C4k5vCzTfIp5/Vk+DkPy85+BIIQwiyLe3hg8fjdIZ10=";
+    rev = sources.patcher.rev;
+    hash = sources.patcher.hash;
   };
 
   # Libraries directly linked (DT_NEEDED) by DiscordDevelopment, helpers, and libcef.so
@@ -114,11 +115,11 @@ stdenv.mkDerivation {
     buildInputs
     ;
 
+  dontUnpack = true;
   dontConfigure = true;
   dontStrip = true;
 
   nativeBuildInputs = [
-    brotli
     nodejs_24
     autoPatchelfHook
     addDriverRunpath
@@ -153,28 +154,28 @@ stdenv.mkDerivation {
     })
   ];
 
-  unpackPhase = ''
-    runHook preUnpack
-    brotli -dc "$src" | tar -xf -
-    runHook postUnpack
-  '';
-
   buildPhase = ''
     runHook preBuild
-    node --input-type=module -e '
-      import { readFileSync, writeFileSync } from "node:fs";
-      import { patchPhoenixHost } from "${patcherSrc}/src/lib/apk/native.ts";
-
-      const target = "files/bin/DiscordDevelopment";
-      const bytes = new Uint8Array(readFileSync(target));
-      patchPhoenixHost(bytes, "x86_64");
-      writeFileSync(target, bytes);
-    '
+    node "${patcherSrc}/scripts/patchDesktop.ts" \
+      --input "$src" \
+      --platform linux \
+      --architecture x64 \
+      --output patched
     runHook postBuild
   '';
 
   installPhase = ''
     runHook preInstall
+
+    if [ -f patched/bin/DiscordDevelopment ]; then
+      binName="DiscordDevelopment"
+    elif [ -f patched/bin/discord-phoenix ]; then
+      binName="discord-phoenix"
+    else
+      echo "Could not find Discord Phoenix binary in patched/bin" >&2
+      ls -la patched/bin >&2
+      exit 1
+    fi
 
     # Keep the exact bin + lib/discord-phoenix relative layout so
     # $ORIGIN/../lib/discord-phoenix and helper lookups resolve properly.
@@ -183,16 +184,18 @@ stdenv.mkDerivation {
              "$out/bin" \
              "$out/share"
 
-    cp -a files/bin/DiscordDevelopment "$out/libexec/discord-phoenix/bin/DiscordDevelopment"
-    cp -a files/lib/discord-phoenix "$out/libexec/discord-phoenix/lib/discord-phoenix"
-    cp -a files/discord-packaging.json "$out/libexec/discord-phoenix/discord-packaging.json"
+    cp -a "patched/bin/$binName" "$out/libexec/discord-phoenix/bin/$binName"
+    cp -a patched/lib/discord-phoenix "$out/libexec/discord-phoenix/lib/discord-phoenix"
+    if [ -f patched/discord-packaging.json ]; then
+      cp -a patched/discord-packaging.json "$out/libexec/discord-phoenix/discord-packaging.json"
+    fi
     chmod -R u+w "$out/libexec/discord-phoenix"
 
-    if [ -d files/share/icons ]; then
-      cp -r files/share/icons "$out/share/icons"
+    if [ -d patched/share/icons ]; then
+      cp -r patched/share/icons "$out/share/icons"
     fi
 
-    makeWrapper "$out/libexec/discord-phoenix/bin/DiscordDevelopment" "$out/bin/discord-phoenix" \
+    makeWrapper "$out/libexec/discord-phoenix/bin/$binName" "$out/bin/discord-phoenix" \
       --prefix PATH : "${lib.makeBinPath [ xdg-utils ]}"
 
     runHook postInstall
@@ -201,15 +204,22 @@ stdenv.mkDerivation {
   preFixup = ''
     # discord-openh264-helper dlopens an embedded libopenh264.so from a memfd
     # which depends on libstdc++.so.6; pre-linking it ensures it's already loaded.
-    patchelf --add-needed libstdc++.so.6 "$out/libexec/discord-phoenix/lib/discord-phoenix/discord-openh264-helper"
+    if [ -f "$out/libexec/discord-phoenix/lib/discord-phoenix/discord-openh264-helper" ]; then
+      patchelf --add-needed libstdc++.so.6 "$out/libexec/discord-phoenix/lib/discord-phoenix/discord-openh264-helper"
+    fi
   '';
 
   postFixup = ''
     # Add /run/opengl-driver/lib to RUNPATH for GPU/Vulkan/VA-API/CUDA drivers on NixOS
-    addDriverRunpath "$out/libexec/discord-phoenix/bin/DiscordDevelopment"
-    addDriverRunpath "$out/libexec/discord-phoenix/lib/discord-phoenix/discord_media"
-    addDriverRunpath "$out/libexec/discord-phoenix/lib/discord-phoenix/video-codec-probe"
-    addDriverRunpath "$out/libexec/discord-phoenix/lib/discord-phoenix/modules/discord_cef-0/discord_cef/libcef.so"
+    for bin in \
+      "$out/libexec/discord-phoenix/bin"/* \
+      "$out/libexec/discord-phoenix/lib/discord-phoenix/discord_media" \
+      "$out/libexec/discord-phoenix/lib/discord-phoenix/video-codec-probe" \
+      "$out/libexec/discord-phoenix/lib/discord-phoenix/modules/discord_cef-0/discord_cef/libcef.so"; do
+      if [ -f "$bin" ]; then
+        addDriverRunpath "$bin"
+      fi
+    done
   '';
 
   meta = {

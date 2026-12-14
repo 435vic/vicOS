@@ -14,6 +14,11 @@ hl.window_rule({
     scrolling_width = 0.5,
 })
 
+hl.window_rule({
+    match = { title = "dev.boredvico.vman" },
+    float = true,
+})
+
 -- Chromium/Helium extension popups map with an internal `_crx_<id>` (or
 -- `chrome-extension://`) initial title before updating to the extension's name,
 -- so static rules like `float` must match `initial_title`.

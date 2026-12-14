@@ -8,10 +8,10 @@
 }:
 let
   pname = "helium";
-  version = "0.22.6.1";
+  version = "0.23.1.1";
   src = fetchurl {
     url = "https://github.com/imputnet/helium-linux/releases/download/${version}/helium-${version}-x86_64.AppImage";
-    hash = "sha256-igTIFI/5VN06p2iy7KFdnikytov88cV7QGQebXlBcM8=";
+    hash = "sha256-wnixBfFwhBQCVGAizUwTXXyxfsbfLhK9olcHcfwMsLY=";
   };
 
   contents = appimageTools.extract {

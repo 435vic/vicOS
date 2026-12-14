@@ -78,8 +78,8 @@
       );
 
       # Rewrites pins of packages that track upstream releases outside nixpkgs.
-      # Run from the checkout: `nix run .#update [-- nix-update flags]`. Review
-      # the diff yourself; nothing is committed.
+      # Run from the checkout: `nix run .#update [-- [helium|discord-phoenix] [nix-update flags]]`.
+      # Review the diff yourself; nothing is committed.
       apps = forAllSystems (
         system:
         let
@@ -100,15 +100,41 @@
                 build-system = [ pkgs.python3Packages.hatchling ];
                 dependencies = (old.dependencies or [ ]) ++ [ pkgs.python3Packages.ast-grep-py ];
               });
+          update-discord-phoenix = pkgs.writeShellApplication {
+            name = "vicos-update-discord-phoenix";
+            runtimeInputs = [
+              pkgs.curl
+              pkgs.jq
+              pkgs.nix
+            ];
+            text = builtins.readFile ./packages/discord-phoenix/update.sh;
+          };
           update = pkgs.writeShellApplication {
             name = "vicos-update";
-            runtimeInputs = [ nix-update ];
+            runtimeInputs = [
+              nix-update
+              update-discord-phoenix
+            ];
             text = ''
               if [ ! -f packages/helium/default.nix ]; then
                 echo "run this from the root of the vicOS checkout" >&2
                 exit 1
               fi
-              nix-update --flake helium "$@"
+
+              case "''${1:-}" in
+                helium)
+                  shift
+                  nix-update --flake helium "$@"
+                  ;;
+                discord-phoenix)
+                  shift
+                  vicos-update-discord-phoenix "$@"
+                  ;;
+                *)
+                  nix-update --flake helium "$@"
+                  vicos-update-discord-phoenix
+                  ;;
+              esac
             '';
           };
         in
