@@ -46,7 +46,6 @@
           };
         in
         {
-          rbw = pkgs.callPackage ./packages/rbw { };
           neovim = pkgs.callPackage ./packages/neovim { inherit nixCats; };
         }
         // nixpkgs.lib.optionalAttrs (system == "x86_64-linux") {

@@ -6,7 +6,7 @@
 }:
 let
   cfg = config.vicos;
-  rbw = pkgs.callPackage ../packages/rbw { };
+  inherit (pkgs) rbw;
 in
 {
   options.vicos.rbw = {
