@@ -81,6 +81,15 @@ let
         "vim"
       ];
       wrapRc = false;
+      # Neovim 0.13 renamed nvim.desktop to org.neovim.nvim.desktop, but the
+      # nixCats builder still substitutes the old path. Drop once nixCats is fixed.
+      neovim-unwrapped = pkgs.symlinkJoin {
+        inherit (pkgs.neovim-unwrapped) pname version meta passthru lua;
+        paths = [ pkgs.neovim-unwrapped ];
+        postBuild = ''
+          ln -s org.neovim.nvim.desktop $out/share/applications/nvim.desktop
+        '';
+      };
     };
     categories.editor = true;
   };
